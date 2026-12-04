@@ -215,6 +215,17 @@
     .choiceRow { display: flex; align-items: center; gap: 2vw; margin-bottom: 2vw; }
     .hint { font-size: 3.2vw; color: #777; font-weight: normal; }
     /* 保存中・保存できた の見た目 */
+    /* 保存待ち：押した所はすぐ✓にして、点線で「保存中」を示す（押せないようにはしない） */
+    .cBtn.pending { outline: 3px dashed #F9A825; outline-offset: 2px; }
+    .btn.pending, .qBtn.pending { outline: 3px dashed #F9A825; outline-offset: 2px; }
+    #changeBox { display:none; margin: 4vw 0 1vw; border: 2px solid #90A4AE; border-radius: 10px; padding: 2vw 3vw; background:#FAFAFA; }
+    #changeBox .cTitle { font-size: min(3.6vw, 22px); font-weight: bold; color:#37474F; margin-bottom: 1vw; }
+    #changeList div { font-size: min(3.6vw, 22px); padding: 1vw 0; border-top: 1px dotted #CFD8DC; line-height:1.4; }
+    #changeList div:first-child { border-top: 0; }
+    #changeList .w { color:#E65100; }
+    #changeList .o { color:#1B5E20; }
+    #changeList .n { color:#B71C1C; font-weight:bold; }
+    #saveToast.busy { font-size: min(3.6vw, 22px) !important; padding: 2vw 3vw !important; opacity: 0.92; }
     #staffScreen .btn.saving, .cBtn.saving { background: #9E9E9E !important; border-color: #9E9E9E !important; color: #fff !important; }
     .savedOk { animation: savedOk 2.2s ease-out; }
     @keyframes savedOk { 0% { box-shadow: 0 0 0 6px #66BB6A; background-color: #C8E6C9; } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -389,6 +400,7 @@
       <label style="margin-top:3vw">作業内容（時間帯ごと）</label>
       <div id="slotList"></div>
 
+      <div id="changeBox"><div class="cTitle">今日 直したこと（✓＝保存できた）</div><div id="changeList"></div></div>
       <button class="btn btnGray" onclick="closeStaff()">修正を終えて戻る</button>
     </div>
   </div>
@@ -403,7 +415,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-04a タブレット改良 試験用";
+    const APP_VERSION = "v2026-12-04b タブレット改良 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -425,7 +437,20 @@
       callApiOnce({ action: "ping" }, function () {}, function () {});
     }
 
+    const SAVE_ACTIONS = ["updateWork", "updateTime", "updateLunch", "updateSougei", "updateSlotTime"];
+    let saveChain = Promise.resolve();
     function callApi(params, onSuccess, onError) {
+      if (SAVE_ACTIONS.indexOf(params.action) === -1) return callApiNow(params, onSuccess, onError);
+      saveChain = saveChain.then(function () {
+        return new Promise(function (resolve) {
+          callApiNow(params,
+            function (r) { try { onSuccess(r); } finally { resolve(); } },
+            function (e) { try { onError(e); } finally { resolve(); } });
+        });
+      });
+    }
+
+    function callApiNow(params, onSuccess, onError) {
       // 打刻（QR読み取り。actionなし）は、通信エラーでも記録されていることがある。サーバー側が
       // 10分以内の同じ人の読み取りを「記録済み」として無視するので、二重には記録されない。
       // そのため打刻は2回までやり直す。読み取りだけの操作は1回やり直す。
@@ -1154,7 +1179,7 @@
 
     function closeStaff() {
       if (typeof pendingSaves !== "undefined" && pendingSaves > 0 &&
-          !confirm("まだ保存中です。保存が終わってから閉じるほうが安全です。それでも閉じますか？")) return;
+          !confirm("まだ保存中が " + pendingSaves + "件 あります。数秒待って、一覧が全部✓になってから閉じてください。それでも閉じますか？")) return;
       document.getElementById("saveToast").style.display = "none";
       document.getElementById("staffScreen").style.display = "none";
       staffName = null;
@@ -1251,6 +1276,7 @@
           document.getElementById("editBack").value = s.sougeiBack || "なし";
           buildSlotList(s);
           renderChoices();
+          changes = []; renderChanges();
           document.getElementById("saveIn").classList.remove("needSave");
           document.getElementById("saveOut").classList.remove("needSave");
           renderQuick();
@@ -1350,29 +1376,45 @@
       if (!el) return;
       el.classList.remove("savedOk"); void el.offsetWidth; el.classList.add("savedOk");
     }
+    let changes = [];
+    function renderChanges() {
+      const box = document.getElementById("changeBox"), list = document.getElementById("changeList");
+      box.style.display = changes.length ? "block" : "none";
+      list.innerHTML = "";
+      changes.forEach(function (c) {
+        const d = document.createElement("div");
+        d.className = c.st;
+        d.textContent = (c.st === "w" ? "⏳ " : c.st === "o" ? "✓ " : "✕ ") + c.what +
+          (c.st === "w" ? "（保存中）" : c.st === "n" ? "（保存できませんでした。もう一度押してください）" : "");
+        list.appendChild(d);
+      });
+    }
+    function busyToast() {
+      if (pendingSaves > 0) showToast("busy", "⏳ 保存しています（あと" + pendingSaves + "件）<small>待たずに、次を直してかまいません</small>", 0);
+    }
     function startSave(el, what) {
       pendingSaves++;
-      if (el) {
-        el.disabled = true; el.classList.add("saving");
-        if (el.tagName === "BUTTON") { el.dataset.label = el.dataset.label || el.textContent; el.textContent = "保存中…"; }
-      }
-      showToast("busy", "⏳ " + escHtml(what) + " 直しています…<small>数秒かかります。そのままお待ちください</small>", 0);
+      const ch = { what: what, st: "w" };
+      changes.push(ch); renderChanges();
+      if (el) el.classList.add("pending");
+      busyToast();
       return function done(res) {
         pendingSaves--;
-        if (el) {
-          el.disabled = false; el.classList.remove("saving");
-          if (el.tagName === "BUTTON" && el.dataset.label) el.textContent = el.dataset.label;
-        }
+        if (el) el.classList.remove("pending");
         if (!res) {
+          ch.st = "n"; renderChanges();
           document.getElementById("staffMsg").textContent = "通信エラー";
-          showToast("err", "✕ 通信エラーで、保存できませんでした<small>もう一度、押してください（ここを押すと消えます）</small>", 0);
+          showToast("err", "✕ 通信エラーで「" + escHtml(what) + "」が保存できませんでした<small>もう一度、押してください（ここを押すと消えます）</small>", 0);
           return false;
         }
         afterSave(res);
         if (res.status !== "ok") {
+          ch.st = "n"; renderChanges();
           showToast("err", "✕ " + escHtml(res.message || "保存できませんでした") + "<small>ここを押すと消えます</small>", 0);
           return false;
         }
+        ch.st = "o"; renderChanges();
+        if (pendingSaves > 0) { showStaffSum(res, true); flash(el); busyToast(); return true; }
         showStaffSum(res, true);
         flash(el);
         const sum = "今日の合計　" + fmtMin(res.minutes) + "　／　" + Number(res.wage || 0).toLocaleString() + "円";
@@ -1380,7 +1422,7 @@
           showToast("warn", "✓ " + escHtml(what) + " 直しました<small>⚠ " + escHtml(res.warnSlots.join("、")) +
             " は作業が選ばれていません（0分になります）</small>", 8000);
         } else {
-          showToast("ok", "✓ " + escHtml(what) + " 直しました<small>" + sum + "</small>", 6000);
+          showToast("ok", "✓ 保存できました<small>" + sum + "</small>", 2500);
         }
         return true;
       };
@@ -1420,7 +1462,7 @@
     function saveSlotTime(slotIndex, range, el) {
       const done = startSave(el, slotLabel(slotIndex) + " の実際の時間を「" + (range || "時間帯すべて") + "」に");
       callApi(withPin({ uid: confirmUid, action: "updateSlotTime", slot: slotIndex, range: range }),
-        (res) => { if (done(res)) { buildSlotList(res); flashSlot(slotIndex); } },
+        (res) => { if (done(res)) { if (pendingSaves === 0) buildSlotList(staffSummary); flashSlot(slotIndex); } },
         () => done(null));
     }
 
@@ -1509,7 +1551,7 @@
 
     function saveLunch(el, before) {
       const sel = document.getElementById("editLunch");
-      const done = startSave(el, "昼食を「" + sel.value + "」に");
+      const done = startSave(el, "昼食　" + before + " → " + sel.value);
       const back = function () { sel.value = before; renderChoices(); };
       callApi(withPin({ uid: confirmUid, action: "updateLunch", lunch: sel.value }),
         (res) => { if (!done(res)) back(); },
@@ -1518,7 +1560,7 @@
 
     function saveSougei(el, selId, before) {
       const sel = document.getElementById(selId);
-      const done = startSave(el, "送迎の" + (selId === "editGo" ? "行き" : "帰り") + "を「" + sel.value + "」に");
+      const done = startSave(el, "送迎（" + (selId === "editGo" ? "行き" : "帰り") + "）　" + before + " → " + sel.value);
       const back = function () { sel.value = before; renderChoices(); };
       callApi(withPin({ uid: confirmUid, action: "updateSougei", go: document.getElementById("editGo").value,
         back: document.getElementById("editBack").value }),
@@ -1529,7 +1571,7 @@
     function saveWork(slotIndex, task, which, el) {
       const done = startSave(el, slotLabel(slotIndex) + (which === "2" ? " の残りの作業" : " の作業") + "を「" + (task || "作業なし") + "」に");
       callApi(withPin({ uid: confirmUid, action: "updateWork", slot: slotIndex, task: task, which: which || "1" }),
-        (res) => { if (done(res)) { buildSlotList(res); flashSlot(slotIndex); } },
+        (res) => { if (done(res)) { if (pendingSaves === 0) buildSlotList(staffSummary); flashSlot(slotIndex); } },
         () => done(null));
     }
 
