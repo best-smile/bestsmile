@@ -415,7 +415,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-04b タブレット改良 試験用";
+    const APP_VERSION = "v2026-12-04c タブレット改良 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -438,16 +438,36 @@
     }
 
     const SAVE_ACTIONS = ["updateWork", "updateTime", "updateLunch", "updateSougei", "updateSlotTime"];
-    let saveChain = Promise.resolve();
+    // 保存の順番待ち。まだ送っていない同じ項目があれば、新しい値に置きかえる（送るのは1回だけ）
+    const saveQ = [];
+    let saveRunning = false;
+    function saveKey(p) {
+      if (p.action === "updateLunch") return "lunch";
+      if (p.action === "updateSougei") return "sougei";
+      if (p.action === "updateTime") return "time-" + p.which;
+      if (p.action === "updateWork") return "work-" + p.slot + "-" + (p.which || "1");
+      if (p.action === "updateSlotTime") return "slot-" + p.slot;
+      return p.action;
+    }
     function callApi(params, onSuccess, onError) {
       if (SAVE_ACTIONS.indexOf(params.action) === -1) return callApiNow(params, onSuccess, onError);
-      saveChain = saveChain.then(function () {
-        return new Promise(function (resolve) {
-          callApiNow(params,
-            function (r) { try { onSuccess(r); } finally { resolve(); } },
-            function (e) { try { onError(e); } finally { resolve(); } });
-        });
-      });
+      const key = saveKey(params);
+      let cbs = [{ ok: onSuccess, ng: onError }];
+      for (let i = 0; i < saveQ.length; i++) {
+        if (saveQ[i].key === key) { cbs = saveQ[i].cbs.concat(cbs); saveQ.splice(i, 1); break; }
+      }
+      saveQ.push({ key: key, params: params, cbs: cbs });
+      pumpSave();
+    }
+    function pumpSave() {
+      if (saveRunning || !saveQ.length) return;
+      saveRunning = true;
+      const it = saveQ.shift();
+      const fin = function () { saveRunning = false; pumpSave(); };
+      // 新しく押したほうから呼ぶ（失敗で元にもどす時、最後に「いちばん最初の値」にもどるように）
+      callApiNow(it.params,
+        function (r) { it.cbs.slice().reverse().forEach(function (c) { try { c.ok(r); } catch (e) {} }); fin(); },
+        function (e) { it.cbs.slice().reverse().forEach(function (c) { try { c.ng(e); } catch (x) {} }); fin(); });
     }
 
     function callApiNow(params, onSuccess, onError) {
@@ -1392,14 +1412,24 @@
     function busyToast() {
       if (pendingSaves > 0) showToast("busy", "⏳ 保存しています（あと" + pendingSaves + "件）<small>待たずに、次を直してかまいません</small>", 0);
     }
-    function startSave(el, what) {
+    function startSave(el, what, ck) {
       pendingSaves++;
-      const ch = { what: what, st: "w" };
-      changes.push(ch); renderChanges();
+      let ch = ck ? changes.filter(function (c) { return c.key === ck.key; })[0] : null;
+      if (ch) {
+        ch.to = ck.to;
+        changes.splice(changes.indexOf(ch), 1); changes.push(ch);   // いちばん下に移す
+      } else {
+        ch = ck ? { key: ck.key, label: ck.label, from: ck.from, to: ck.to, n: 0 } : { what: what, n: 0 };
+        changes.push(ch);
+      }
+      if (ck) ch.what = ch.label + "　" + (ch.from || "空欄") + " → " + ch.to + (ch.from === ch.to ? "（元にもどした）" : "");
+      ch.n++; ch.st = "w";
+      renderChanges();
       if (el) el.classList.add("pending");
       busyToast();
       return function done(res) {
         pendingSaves--;
+        ch.n--;
         if (el) el.classList.remove("pending");
         if (!res) {
           ch.st = "n"; renderChanges();
@@ -1413,7 +1443,8 @@
           showToast("err", "✕ " + escHtml(res.message || "保存できませんでした") + "<small>ここを押すと消えます</small>", 0);
           return false;
         }
-        ch.st = "o"; renderChanges();
+        if (ch.n <= 0) ch.st = "o";
+        renderChanges();
         if (pendingSaves > 0) { showStaffSum(res, true); flash(el); busyToast(); return true; }
         showStaffSum(res, true);
         flash(el);
@@ -1494,7 +1525,8 @@
       const input = document.getElementById(which === "in" ? "editIn" : "editOut");
       const v = input.value;
       if (!v) { showToast("err", "✕ 時刻が入っていません<small>ここを押すと消えます</small>", 0); return; }
-      const done = startSave(el, (which === "in" ? "出勤" : "退勤") + "を " + v + " に");
+      const done = startSave(el, "", { key: "time-" + which, label: which === "in" ? "出勤" : "退勤",
+        from: hm2(staffSummary && (which === "in" ? staffSummary.planIn : staffSummary.planOut)), to: v });
       callApi(withPin({ uid: confirmUid, action: "updateTime", which: which, time: v }),
         (res) => {
           if (done(res)) {
@@ -1551,7 +1583,7 @@
 
     function saveLunch(el, before) {
       const sel = document.getElementById("editLunch");
-      const done = startSave(el, "昼食　" + before + " → " + sel.value);
+      const done = startSave(el, "", { key: "lunch", label: "昼食", from: before, to: sel.value });
       const back = function () { sel.value = before; renderChoices(); };
       callApi(withPin({ uid: confirmUid, action: "updateLunch", lunch: sel.value }),
         (res) => { if (!done(res)) back(); },
@@ -1560,7 +1592,7 @@
 
     function saveSougei(el, selId, before) {
       const sel = document.getElementById(selId);
-      const done = startSave(el, "送迎（" + (selId === "editGo" ? "行き" : "帰り") + "）　" + before + " → " + sel.value);
+      const done = startSave(el, "", { key: selId, label: "送迎（" + (selId === "editGo" ? "行き" : "帰り") + "）", from: before, to: sel.value });
       const back = function () { sel.value = before; renderChoices(); };
       callApi(withPin({ uid: confirmUid, action: "updateSougei", go: document.getElementById("editGo").value,
         back: document.getElementById("editBack").value }),
