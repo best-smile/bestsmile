@@ -201,6 +201,7 @@
     /* 入力欄は残りの幅だけ使う（はみ出して横に動くのを防ぐ） */
     #staffScreen .slotRow input, #staffScreen .slotRow select { flex: 1 1 0; min-width: 0; width: auto; }
     #staffScreen .slotRow .btn { flex-shrink: 0; white-space: nowrap; margin-top: 0; }
+    #staffScreen .slotRow select.tSel { font-size: min(5vw, 30px); font-weight: bold; padding: 1vw 2vw; }
     /* 時間帯ごとの「実際の時間」: ボタンを小さめにして、入力欄を広く */
     #staffScreen .slotBox .btn { font-size: min(3.8vw, 24px); padding: min(2.2vw, 14px) min(3vw, 18px); }
     #staffScreen .slotBox .slotRow span { font-size: min(3.4vw, 20px); }
@@ -376,12 +377,12 @@
       <div id="staffSum"></div>
       <label>出勤・退勤時刻 <span class="hint">（遅刻・早退。青いボタンは押すとすぐ保存）</span></label>
       <div class="slotRow">
-        <span class="tLab">出勤</span><input id="editIn" type="time" oninput="markNeedSave('in')">
+        <span class="tLab">出勤</span><select id="editIn" class="tSel" onchange="markNeedSave('in')"></select>
         <button class="btn" id="saveIn" onclick="saveTime('in', this)">保存</button>
       </div>
       <div class="qRow" id="qIn"></div>
       <div class="slotRow">
-        <span class="tLab">退勤</span><input id="editOut" type="time" oninput="markNeedSave('out')">
+        <span class="tLab">退勤</span><select id="editOut" class="tSel" onchange="markNeedSave('out')"></select>
         <button class="btn" id="saveOut" onclick="saveTime('out', this)">保存</button>
       </div>
       <div class="qRow" id="qOut"></div>
@@ -415,7 +416,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-04c タブレット改良 試験用";
+    const APP_VERSION = "v2026-12-11a タブレット改良 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -1287,8 +1288,8 @@
           staffSummary = s;
           document.getElementById("staffTitle").textContent = s.name + " さんの記録を修正";
           // 編集対象は予定時刻。実際の打刻時刻は参考として下に表示する。
-          document.getElementById("editIn").value = s.planIn || "";
-          document.getElementById("editOut").value = s.planOut || "";
+          setTimeSel("editIn", s.planIn);
+          setTimeSel("editOut", s.planOut);
           document.getElementById("punchNote").textContent =
             "実際の打刻： 出勤 " + (s.actualIn || "なし") + " ／ 退勤 " + (s.actualOut || "なし");
           lunchSel.value = s.lunch || "なし";
@@ -1532,6 +1533,8 @@
           if (done(res)) {
             flash(input);
             document.getElementById(which === "in" ? "saveIn" : "saveOut").classList.remove("needSave");
+            // 時間を変えたら、通所時間の外になった時間帯の作業を画面から消す（2026-12-09）
+            if (pendingSaves === 0) buildSlotList(staffSummary);
           }
           renderQuick();
         },
@@ -1556,9 +1559,26 @@
     function markNeedSave(which) {
       document.getElementById(which === "in" ? "saveIn" : "saveOut").classList.add("needSave");
     }
+    // 出勤・退勤の選択肢：7:00〜18:00を5分ごと。打刻などで5分きざみでない時刻のときは、その時刻も足す
+    function setTimeSel(id, t) {
+      const sel = document.getElementById(id), v = hm2(t);
+      if (!sel.options.length) {
+        sel.add(new Option("ー", ""));
+        for (let m = 7 * 60; m <= 18 * 60; m += 5) {
+          const x = ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2);
+          sel.add(new Option(Number(x.slice(0, 2)) + ":" + x.slice(3), x));
+        }
+      }
+      if (v && !Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) {
+        let at = sel.options.length;
+        for (let i = 1; i < sel.options.length; i++) if (sel.options[i].value > v) { at = i; break; }
+        sel.add(new Option(Number(v.slice(0, 2)) + ":" + v.slice(3), v), at);
+      }
+      sel.value = v;
+    }
     function quickTime(which, v, save, el) {
       const input = document.getElementById(which === "in" ? "editIn" : "editOut");
-      input.value = v;
+      setTimeSel(input.id, v);
       if (save) saveTime(which, el);
       else { markNeedSave(which); renderQuick(); }
     }
