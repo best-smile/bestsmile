@@ -301,6 +301,8 @@
     .gCell { height:46px; border-left:1px solid #fff; border-top:1px solid #fff; position:relative; font-size:min(2.6vw, 12px); color:#555;
              padding:2px 0 0 3px; }
     .gCell.h0 { border-left:3px solid #000; }
+    .gCell { touch-action:none; }   /* マスの上は、指でなぞると選ぶ（画面は動かない） */
+    .gHl { touch-action:pan-y; background:#F3F6FA; border-radius:6px; margin-right:3px; }
     .gCell.dark { color:#bbb; }
     .gCell.sel { box-shadow: inset 0 0 0 3px #0D47A1; }
     .gCell.sel::after { content:""; position:absolute; inset:0; background:rgba(13,71,161,0.30); }
@@ -475,7 +477,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14a 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14b 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -1594,7 +1596,7 @@
       callApi(withPin({ uid: confirmUid, action: "gridLoad" }), function (r) {
         if (r.status !== "ok") { gMsg("err", "× " + (r.message || "読み込めませんでした")); return; }
         gShow(r);
-        gMsg("", "① 始まりのマスを押す → ② 終わりのマスを押す → ③ 下の作業ボタン → ④ 最後に「保存する」");
+        gMsg("", "① マスを指でなぞる（または 始まり→終わりの順に押す）→ ② 下の作業ボタン → ③ 最後に「保存する」。画面を上下に動かすときは、左の「〇時」の所をなぞってください");
       }, function () { gMsg("err", "× 通信エラーで読み込めませんでした。閉じて、もう一度開いてください"); });
     }
     function gShow(r) {
@@ -1681,6 +1683,53 @@
       gSelA = a; gSelZ = z;
       gRender();
     }
+    // なぞっている間は、描き直さずに色だけ変える（描き直すと指の下のマスが消えて、なぞりが止まるため）
+    function gMark(a, z) {
+      if (a > z) { const t = a; a = z; z = t; }
+      gSelA = a; gSelZ = z;
+      const cells = document.querySelectorAll("#gBody .gCell");
+      for (let i = 0; i < cells.length; i++) {
+        const x = Number(cells[i].getAttribute("data-x"));
+        cells[i].classList.toggle("sel", x >= a && x <= z);
+        cells[i].classList.remove("anchor");
+      }
+    }
+    // ---- 指でなぞって選ぶ（2026-12-14 その2）。動かさずに離したら、今まで通りの「押す」 ----
+    let gDrag = null, gDragDone = false;
+    function gCellAtPoint(cx, cy) {
+      const el = document.elementFromPoint(cx, cy);
+      const c = el && el.closest ? el.closest("#gBody .gCell") : null;
+      return c ? Number(c.getAttribute("data-x")) : -1;
+    }
+    document.getElementById("gBody").addEventListener("pointerdown", function (e) {
+      if (!G) return;
+      const c = e.target.closest(".gCell");
+      if (!c) return;
+      gDrag = { a: Number(c.getAttribute("data-x")), last: -1, moved: false };
+    });
+    document.getElementById("gBody").addEventListener("pointermove", function (e) {
+      if (!gDrag) return;
+      const x = gCellAtPoint(e.clientX, e.clientY);
+      if (x < 0 || x === gDrag.last) return;
+      if (x !== gDrag.a) gDrag.moved = true;
+      if (!gDrag.moved) return;
+      if ((gDrag.a < G.n) !== (x < G.n)) return;   // 午前と午後はまたがない
+      gDrag.last = x;
+      gWait = false;
+      gMark(gDrag.a, x);
+      gMsg("pick", "なぞっています： " + gSelText());
+    });
+    function gDragEnd() {
+      if (!gDrag) return;
+      const d = gDrag; gDrag = null;
+      if (!d.moved) return;   // 動かしていない → click の「押す」に任せる
+      gDragDone = true;       // このあとに来る click は無視する
+      setTimeout(function () { gDragDone = false; }, 400);
+      gRender();
+      gMsg("pick", "選んでいる時間： " + gSelText() + "　→ ③ 下の作業ボタンを押してください");
+    }
+    document.addEventListener("pointerup", gDragEnd);
+    document.addEventListener("pointercancel", gDragEnd);
     // 押す：1回目＝始まり、2回目＝終わり（午前と午後はまたげない）
     document.getElementById("gBody").addEventListener("click", function (e) {
       if (!G) return;
@@ -1707,6 +1756,7 @@
       }
       const c = e.target.closest(".gCell");
       if (!c) return;
+      if (gDragDone) { gDragDone = false; return; }
       const x = Number(c.getAttribute("data-x"));
       if (!gWait) {
         gWait = true; gSetSel(x, x);
