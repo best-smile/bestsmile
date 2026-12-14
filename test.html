@@ -272,6 +272,49 @@
     .aInfo { font-size: 3.2vw; color: #666; }
     .aPunch { font-size: 3vw; color: #1B5E20; font-weight: bold; }
     .aNone { font-size: 3vw; color: #999; }
+    /* ===== 5分のマスで直す（2026-12-14） ===== */
+    #gridOpen { display:block; width:100%; font-size:min(4.6vw, 26px); padding:3vw 2vw; margin:1vw 0 3vw; border:0; border-radius:12px;
+                background:#0D47A1; color:#fff; font-weight:bold; }
+    #gridOpen small { display:block; font-size:min(3.2vw, 17px); font-weight:normal; margin-top:0.6vw; opacity:0.9; }
+    #gridScreen { display:none; position:fixed; inset:0; z-index:30; background:#fff; overflow-y:auto; overflow-x:hidden;
+                  font-family:inherit; color:#222; -webkit-user-select:none; user-select:none; touch-action:pan-y; }
+    #gHead { position:sticky; top:0; z-index:3; background:#fff; border-bottom:2px solid #1F4E79; padding:8px 10px 6px; }
+    #gTop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    #gName { font-size:min(5vw, 28px); font-weight:bold; color:#1F4E79; }
+    #gSum { margin-left:auto; font-size:min(3.6vw, 20px); font-weight:bold; padding:4px 10px; border-radius:8px; background:#F2F2F2; }
+    #gSum.changed { background:#FFE699; }
+    #gSum.err { background:#FFEBEE; color:#B71C1C; }
+    #gRates { font-size:min(3.2vw, 17px); color:#333; margin-top:4px; }
+    #gRates span { display:inline-block; background:#F2F2F2; border-radius:6px; padding:2px 8px; margin:2px 4px 0 0; }
+    #gRates span.chg { background:#FFE699; font-weight:bold; }
+    #gMsg { font-size:min(3.6vw, 20px); font-weight:bold; padding:6px 10px; border-radius:8px; margin-top:6px; background:#FFF8E1; color:#5D4037; }
+    #gMsg.ok { background:#E8F5E9; color:#1B5E20; }
+    #gMsg.err { background:#FFEBEE; color:#B71C1C; }
+    #gMsg.pick { background:#E3F2FD; color:#0D47A1; }
+    #gBody { padding:6px 8px 0; }
+    .gHour { display:grid; grid-template-columns: 54px repeat(12, 1fr); margin-bottom:10px; }
+    .gHl { grid-column:1; font-size:min(4vw, 22px); font-weight:bold; color:#1F4E79; display:flex; align-items:center; justify-content:center; }
+    .gKoma { font-size:min(3vw, 15px); font-weight:bold; text-align:center; background:#FFF3CD; border:1px solid #C9A227; border-radius:6px;
+             margin:0 1px 2px; padding:3px 0; white-space:nowrap; overflow:hidden; }
+    .gBand { height:30px; display:flex; align-items:center; justify-content:center; font-size:min(3.1vw, 15px); font-weight:bold; line-height:1.05;
+             overflow:hidden; white-space:nowrap; border:1px solid #fff; border-radius:5px; padding:0 2px; }
+    .gCell { height:46px; border-left:1px solid #fff; border-top:1px solid #fff; position:relative; font-size:min(2.6vw, 12px); color:#555;
+             padding:2px 0 0 3px; }
+    .gCell.h0 { border-left:3px solid #000; }
+    .gCell.dark { color:#bbb; }
+    .gCell.sel { box-shadow: inset 0 0 0 3px #0D47A1; }
+    .gCell.sel::after { content:""; position:absolute; inset:0; background:rgba(13,71,161,0.30); }
+    .gCell.anchor { box-shadow: inset 0 0 0 4px #E65100; }
+    .gEmpty { height:46px; }
+    #gBtns { padding:4px 8px 0; }
+    .gGrp { margin:6px 0 2px; font-size:min(3.2vw, 16px); color:#555; font-weight:bold; }
+    .gGb { display:flex; flex-wrap:wrap; gap:6px; }
+    .gTb { font-size:min(3.8vw, 20px); font-weight:bold; padding:10px 12px; border:1px solid #888; border-radius:8px; color:#222; }
+    .gTb .yen { display:inline-block; margin-left:6px; font-size:min(3vw, 15px); background:rgba(255,255,255,0.75); border-radius:4px; padding:0 4px; color:#1F4E79; }
+    #gFoot { position:sticky; bottom:0; z-index:3; background:#fff; border-top:2px solid #1F4E79; padding:8px 10px; display:flex; gap:8px; margin-top:12px; }
+    #gFoot button { font-size:min(4.2vw, 22px); font-weight:bold; padding:12px 10px; border-radius:10px; border:1px solid #777; background:#fff; }
+    #gSave { flex:1 1 auto; background:#2E7D32 !important; color:#fff; border:0 !important; }
+    #gSave:disabled { background:#9E9E9E !important; }
   </style>
 </head>
 <body>
@@ -398,11 +441,27 @@
       <div class="choiceRow"><span class="tLab">行き</span><div class="choice" id="chGo"></div></div>
       <div class="choiceRow"><span class="tLab">帰り</span><div class="choice" id="chBack"></div></div>
 
-      <label style="margin-top:3vw">作業内容（時間帯ごと）</label>
+      <label style="margin-top:3vw">作業内容</label>
+      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>作業の途中の変更・10分休憩・コマをまたぐ変更も</small></button>
+      <label style="margin-top:1vw">（前の形）時間帯ごとに直す</label>
       <div id="slotList"></div>
 
       <div id="changeBox"><div class="cTitle">今日 直したこと（✓＝保存できた）</div><div id="changeList"></div></div>
       <button class="btn btnGray" onclick="closeStaff()">修正を終えて戻る</button>
+    </div>
+  </div>
+  <div id="gridScreen">
+    <div id="gHead">
+      <div id="gTop"><span id="gName"></span><span id="gSum">読み込み中…</span></div>
+      <div id="gRates"></div>
+      <div id="gMsg"></div>
+    </div>
+    <div id="gBody"></div>
+    <div id="gBtns"></div>
+    <div id="gFoot">
+      <button type="button" id="gUndo" onclick="gUndo()">↶ 1つ戻す</button>
+      <button type="button" id="gSave" onclick="gSave()" disabled>保存する</button>
+      <button type="button" onclick="gClose()">閉じる</button>
     </div>
   </div>
   <div id="saveToast" onclick="if (!this.classList.contains('busy')) this.style.display='none'"></div>
@@ -416,7 +475,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-11a タブレット改良 試験用";
+    const APP_VERSION = "v2026-12-14a 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -426,7 +485,7 @@
     let staffPickMode = false;   // 日中の修正で、対象者をこれから選ぶ状態
 
     // 読み取りだけの操作。失敗しても安全にやり直せる（書き込み系は二重記録になるのでやり直さない）
-    const RETRYABLE = ["summary", "taskList", "staffAuth", "ping", "laterPeople", "laterDays", "laterSummary"];
+    const RETRYABLE = ["summary", "taskList", "staffAuth", "ping", "laterPeople", "laterDays", "laterSummary", "gridLoad", "gridCalc"];
 
     // Apps Script はしばらく使わないと起動に20秒ほどかかる（計測値）。
     // 実際に使うときにこれを待たされるので、開いている間は数分おきに空打ちして温めておく。
@@ -1498,6 +1557,268 @@
         () => done(null));
     }
 
+    // ===== 5分のマスで直す（2026-12-14）=====
+    // サーバーの gridLoad / gridCalc / gridSave（パソコンの「作業を直す（1人ずつ）」と同じ計算・保存）を呼ぶ。
+    let G = null;                 // 読み込んだ内容（作業・色・コマ・マス）
+    let gVals = [], gKinds = [], gHist = [];
+    let gSelA = -1, gSelZ = -1, gWait = false, gDirty = false, gCalcTimer = null, gCalcSeq = 0;
+    let gColors = {}, gRate = {};
+    function gT(x) { return x < G.n ? G.am0 + 5 * x : G.pm0 + 5 * (x - G.n); }
+    function gHm(m) { return Math.floor(m / 60) + ":" + ("0" + (m % 60)).slice(-2); }
+    function gYen(n) { return Number(n || 0).toLocaleString(); }
+    function gLocked(x) { return gKinds[x] === "dark" || gKinds[x] === "paid"; }
+    function gBg(v, k) {
+      if (k === "dark") return G.dark;
+      if (k === "paid") return G.paid;
+      if (!v) return "#FFFFFF";
+      if (v === "休憩" || v === "休") return G.brk;
+      if (v === G.leave || v === G.late) return G.leaveBg;
+      return gColors[v] || "#FFFFFF";
+    }
+    function gMsg(kind, text) { const m = document.getElementById("gMsg"); m.className = kind || ""; m.textContent = text; }
+    function gSetDirty(d) { gDirty = d; document.getElementById("gSave").disabled = !d; }
+
+    function gridOpen() {
+      if (!confirmUid) return;
+      if (pendingSaves > 0) { showToast("busy", "⏳ 保存が終わるまで、少し待ってから押してください", 2500); return; }
+      document.getElementById("gridScreen").style.display = "block";
+      document.getElementById("gName").textContent = (staffSummary && staffSummary.name ? staffSummary.name + " さん" : "");
+      document.getElementById("gSum").className = ""; document.getElementById("gSum").textContent = "読み込み中…";
+      document.getElementById("gRates").innerHTML = "";
+      document.getElementById("gBody").innerHTML = ""; document.getElementById("gBtns").innerHTML = "";
+      gSetDirty(false);
+      gMsg("", "読み込み中…");
+      gLoad();
+    }
+    function gLoad() {
+      callApi(withPin({ uid: confirmUid, action: "gridLoad" }), function (r) {
+        if (r.status !== "ok") { gMsg("err", "× " + (r.message || "読み込めませんでした")); return; }
+        gShow(r);
+        gMsg("", "① 始まりのマスを押す → ② 終わりのマスを押す → ③ 下の作業ボタン → ④ 最後に「保存する」");
+      }, function () { gMsg("err", "× 通信エラーで読み込めませんでした。閉じて、もう一度開いてください"); });
+    }
+    function gShow(r) {
+      G = r;
+      gColors = {}; gRate = {};
+      G.tasks.forEach(function (t) { gColors[t.name] = t.color; gRate[t.name] = t.rate; });
+      gVals = r.am.concat(r.pm); gKinds = r.kam.concat(r.kpm);
+      gHist = []; gSelA = gSelZ = -1; gWait = false; gSetDirty(false);
+      document.getElementById("gName").textContent = r.name + " さん（今日）";
+      gShowSum(null);
+      gRender(); gButtons();
+    }
+    function gShowSum(after) {
+      const s = document.getElementById("gSum");
+      const now = G.byRate || [];
+      if (!after) {
+        s.className = ""; s.textContent = "合計 " + G.minutes + "分・" + gYen(G.wage) + "円";
+        document.getElementById("gRates").innerHTML = now.map(function (x) { return "<span>" + gYen(x.rate) + "円 " + x.minutes + "分</span>"; }).join("");
+        return;
+      }
+      if (after.status !== "ok") { s.className = "err"; s.textContent = "× " + (after.message || "計算できません"); return; }
+      const dy = after.wage - G.wage;
+      s.className = (after.minutes !== G.minutes || dy || after.leave || after.late) ? "changed" : "";
+      s.textContent = "合計 " + G.minutes + "分→" + after.minutes + "分・" + gYen(G.wage) + "円→" + gYen(after.wage) + "円" +
+        (dy ? "（" + (dy > 0 ? "+" : "−") + gYen(Math.abs(dy)) + "円）" : "") +
+        (after.late ? "　遅刻 " + after.late + "から" : "") + (after.leave ? "　早退 " + after.leave : "");
+      const rates = [];
+      now.concat(after.byRate || []).forEach(function (x) { if (rates.indexOf(x.rate) < 0) rates.push(x.rate); });
+      rates.sort(function (a, b) { return b - a; });
+      const find = function (list, rt) { for (let i = 0; i < list.length; i++) if (list[i].rate === rt) return list[i]; return null; };
+      document.getElementById("gRates").innerHTML = rates.map(function (rt) {
+        const n = find(now, rt), a = find(after.byRate || [], rt);
+        const nm = n ? n.minutes : 0, am = a ? a.minutes : 0;
+        return '<span class="' + (nm !== am ? "chg" : "") + '">' + gYen(rt) + "円 " + (nm !== am ? nm + "→" : "") + am + "分</span>";
+      }).join("");
+    }
+
+    // ---- 描く：1時間を1段（5分×12マス）。上から コマの札・作業名の帯・5分のマス ----
+    function gRender() {
+      const NN = G.n * 2;
+      const hours = {};   // 時 → [x...]
+      for (let x = 0; x < NN; x++) { const h = Math.floor(gT(x) / 60); (hours[h] = hours[h] || []).push(x); }
+      const out = [];
+      Object.keys(hours).map(Number).sort(function (a, b) { return a - b; }).forEach(function (h) {
+        const xs = hours[h];
+        const colOf = function (x) { return (gT(x) % 60) / 5 + 2; };
+        out.push('<div class="gHour"><div class="gHl" style="grid-row:1/4">' + h + '時</div>');
+        // コマの札
+        G.slots.forEach(function (sl, k) {
+          const inRow = xs.filter(function (x) { const t = gT(x); return t >= sl.start && t < sl.end; });
+          if (!inRow.length) return;
+          out.push('<div class="gKoma" data-k="' + k + '" style="grid-row:1;grid-column:' + colOf(inRow[0]) + '/span ' + inRow.length + '">' + escHtml(sl.label) + '</div>');
+        });
+        // 作業名の帯（同じ作業が続くところは1つ）
+        let i = 0;
+        while (i < xs.length) {
+          const x = xs[i], key = gLocked(x) ? gKinds[x] : (gVals[x] || "");
+          let j = i;
+          while (j + 1 < xs.length && (gLocked(xs[j + 1]) ? gKinds[xs[j + 1]] : (gVals[xs[j + 1]] || "")) === key) j++;
+          const v = gVals[x];
+          const label = gLocked(x) ? (gKinds[x] === "paid" ? "有給休憩" : "") : (v === "休" ? "休憩" : (v || ""));
+          const fg = (v === G.leave || v === G.late) ? "#fff" : (gKinds[x] === "dark" ? "#ccc" : "#000");
+          out.push('<div class="gBand" data-b="' + x + '" style="grid-row:2;grid-column:' + colOf(x) + '/span ' + (j - i + 1) +
+            ';background:' + gBg(v, gKinds[x]) + ';color:' + fg + '">' + escHtml(label) + '</div>');
+          i = j + 1;
+        }
+        // 5分のマス
+        xs.forEach(function (x) {
+          const m = gT(x) % 60;
+          const cls = "gCell" + (m === 0 || m === 30 ? " h0" : "") + (gLocked(x) ? " dark" : "") +
+            (gSelA >= 0 && x >= gSelA && x <= gSelZ ? " sel" : "") + (gWait && x === gSelA ? " anchor" : "");
+          out.push('<div class="' + cls + '" data-x="' + x + '" style="grid-row:3;grid-column:' + colOf(x) + ';background:' + gBg(gVals[x], gKinds[x]) + '">:' + ("0" + m).slice(-2) + '</div>');
+        });
+        out.push('</div>');
+      });
+      document.getElementById("gBody").innerHTML = out.join("");
+    }
+    function gSelText() {
+      if (gSelA < 0) return "";
+      return gHm(gT(gSelA)) + "〜" + gHm(gT(gSelZ) + 5) + "（" + ((gSelZ - gSelA + 1) * 5) + "分）";
+    }
+    function gSetSel(a, z) {
+      if (a > z) { const t = a; a = z; z = t; }
+      gSelA = a; gSelZ = z;
+      gRender();
+    }
+    // 押す：1回目＝始まり、2回目＝終わり（午前と午後はまたげない）
+    document.getElementById("gBody").addEventListener("click", function (e) {
+      if (!G) return;
+      const k = e.target.closest(".gKoma");
+      if (k) {
+        const sl = G.slots[Number(k.getAttribute("data-k"))];
+        const xs = []; for (let x = 0; x < G.n * 2; x++) { const t = gT(x); if (t >= sl.start && t < sl.end) xs.push(x); }
+        gWait = false; gSetSel(xs[0], xs[xs.length - 1]);
+        gMsg("pick", "選んでいる時間： " + sl.label + " 全体 " + gSelText() + "　→ 下の作業ボタンを押してください");
+        return;
+      }
+      const b = e.target.closest(".gBand");
+      if (b) {
+        const x0 = Number(b.getAttribute("data-b"));
+        if (gLocked(x0)) return;
+        const key = gVals[x0] || "";
+        let a = x0, z = x0;
+        const half = function (x) { return x < G.n ? 0 : 1; };
+        while (a - 1 >= 0 && half(a - 1) === half(x0) && !gLocked(a - 1) && (gVals[a - 1] || "") === key) a--;
+        while (z + 1 < G.n * 2 && half(z + 1) === half(x0) && !gLocked(z + 1) && (gVals[z + 1] || "") === key) z++;
+        gWait = false; gSetSel(a, z);
+        gMsg("pick", "選んでいる時間： " + gSelText() + "（" + (key || "空欄") + " の所）→ 下の作業ボタンを押してください");
+        return;
+      }
+      const c = e.target.closest(".gCell");
+      if (!c) return;
+      const x = Number(c.getAttribute("data-x"));
+      if (!gWait) {
+        gWait = true; gSetSel(x, x);
+        gMsg("pick", "始まり " + gHm(gT(x)) + "。② 終わりのマスを押してください（5分だけなら、そのまま作業ボタン）");
+        return;
+      }
+      if ((gSelA < G.n) !== (x < G.n)) { gMsg("err", "午前と午後は、別々に選んでください"); return; }
+      gWait = false; gSetSel(gSelA, x);
+      gMsg("pick", "選んでいる時間： " + gSelText() + "　→ ③ 下の作業ボタンを押してください");
+    });
+
+    // ---- 作業ボタン ----
+    function gButtons() {
+      const btn = function (name, label, bg, fg) {
+        const r = gRate[name];
+        return '<button type="button" class="gTb" data-t="' + escHtml(name) + '" style="background:' + bg + ';color:' + (fg || "#222") + '">' +
+          escHtml(label) + (r ? '<span class="yen">' + gYen(r) + '円</span>' : '') + '</button>';
+      };
+      const h = ['<div class="gGrp">よく使う</div><div class="gGb">' + btn("休憩", "休憩", G.brk) +
+        btn(G.late, "遅刻（ここまで来ていない）", G.leaveBg, "#fff") + btn(G.leave, "早退（ここから帰った）", G.leaveBg, "#fff") +
+        btn("", "消す（空欄）", "#fff") + '</div>'];
+      G.cats.forEach(function (c) {
+        const list = G.tasks.filter(function (t) { return t.cat === c; });
+        if (!list.length) return;
+        h.push('<div class="gGrp">' + escHtml(c) + '</div><div class="gGb">' + list.map(function (t) { return btn(t.name, t.name, t.color); }).join("") + '</div>');
+      });
+      document.getElementById("gBtns").innerHTML = h.join("");
+    }
+    document.getElementById("gBtns").addEventListener("click", function (e) {
+      const b = e.target.closest(".gTb");
+      if (!b || !G) return;
+      if (gSelA < 0) { gMsg("err", "先に、マスを押して時間を選んでください"); return; }
+      const t = b.getAttribute("data-t");
+      const snap = { v: gVals.slice(), k: gKinds.slice() };
+      let n = 0;
+      for (let x = gSelA; x <= gSelZ; x++) { if (gLocked(x)) continue; gVals[x] = t; n++; }
+      if (!n) { gMsg("err", "選んだマスは変えられません（灰色＝利用時間の外、薄い青＝有給の休憩）。出勤・退勤は前の画面で直してください"); return; }
+      gHist.push(snap);
+      const txt = gSelText();
+      gSelA = gSelZ = -1; gWait = false;
+      gSetDirty(true); gRender();
+      gMsg("ok", txt + " を「" + (t || "空欄") + "」にしました（まだ保存していません）");
+      gCalcSoon();
+      document.getElementById("gridScreen").scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // ---- 送る形：60マスを「,」でつなぐ。作業は names の番号 ----
+    function gEncode() {
+      const names = [];
+      const toks = gVals.map(function (v, x) {
+        v = String(v || "");
+        if (gKinds[x] === "dark") return "";
+        if (v === "") return "";
+        if (v === "休憩" || v === "休") return "b";
+        if (v === "有給") return "p";
+        if (v === G.leave) return "L";
+        if (v === G.late) return "T";
+        let i = names.indexOf(v);
+        if (i < 0) { names.push(v); i = names.length - 1; }
+        return String(i);
+      });
+      return { g: toks.join(","), names: JSON.stringify(names) };
+    }
+    function gCalcSoon() {
+      clearTimeout(gCalcTimer);
+      const s = document.getElementById("gSum"); s.className = "changed"; s.textContent = "計算中…";
+      gCalcTimer = setTimeout(function () {
+        const seq = ++gCalcSeq, enc = gEncode();
+        callApi(withPin({ uid: confirmUid, action: "gridCalc", g: enc.g, names: enc.names }),
+          function (r) { if (seq === gCalcSeq) gShowSum(r); },
+          function () { if (seq === gCalcSeq) { s.className = "err"; s.textContent = "計算できません（通信エラー）"; } });
+      }, 600);
+    }
+    function gUndo() {
+      if (!G || !gHist.length) { gMsg("err", "これ以上は戻れません"); return; }
+      const sn = gHist.pop(); gVals = sn.v; gKinds = sn.k;
+      gSelA = gSelZ = -1; gWait = false;
+      gSetDirty(gHist.length > 0); gRender();
+      if (gHist.length) { gCalcSoon(); } else { gShowSum(null); }
+      gMsg("", "1つ戻しました");
+    }
+    function gSave() {
+      if (!G || !gDirty) return;
+      const btn = document.getElementById("gSave");
+      btn.disabled = true; btn.textContent = "保存しています…";
+      const enc = gEncode();
+      callApi(withPin({ uid: confirmUid, action: "gridSave", g: enc.g, names: enc.names, sig: G.sig }), function (r) {
+        btn.textContent = "保存する";
+        if (r.status === "conflict") {
+          gSetDirty(true); gMsg("err", "× " + r.message);
+          if (confirm(r.message + "\n\n「OK」で読み込み直します（この画面で直した分は消えます）。")) gLoad();
+          return;
+        }
+        if (r.status !== "ok") { gSetDirty(true); gMsg("err", "× 保存できませんでした: " + (r.message || "")); return; }
+        const beforeMin = G.minutes, beforeWage = G.wage;
+        gShow(r);
+        gMsg("ok", "✓ 保存しました（作業予定に入りました）　" + r.minutes + "分・" + gYen(r.wage) + "円");
+        changes.push({ what: "5分のマスで作業を直した（" + beforeMin + "分→" + r.minutes + "分・" + gYen(beforeWage) + "円→" + gYen(r.wage) + "円）", n: 0, st: "o" });
+        renderChanges();
+        if (r.summary && r.summary.status === "ok") { staffSummary = r.summary; buildSlotList(r.summary); showStaffSum(r.summary, true); }
+        showToast("ok", "✓ 保存できました<small>今日の合計　" + fmtMin(r.minutes) + "　／　" + gYen(r.wage) + "円</small>", 2500);
+      }, function () {
+        btn.textContent = "保存する"; gSetDirty(true);
+        gMsg("err", "× 通信エラーで保存できたか分かりません。「閉じる」→ もう一度「5分のマスで直す」を開いて、保存されたか確かめてください");
+      });
+    }
+    function gClose() {
+      if (gDirty && !confirm("保存していない変更があります。保存せずに閉じますか？")) return;
+      document.getElementById("gridScreen").style.display = "none";
+      G = null; gSetDirty(false);
+    }
+
     function withPin(params) {
       params.pin = document.getElementById("pinInput").value.trim();
       return params;
@@ -1597,7 +1918,7 @@
         if (punch && punch !== cur) add("打刻の " + punch + " にする", punch, true);
         // 遅刻は打刻があれば打刻の時刻だけ。早退は「今」がいちばん多い
         if (now !== cur && now !== punch && (which === "out" || !punch)) add("今 " + now + " で" + a[4], now, true);
-        if (cur) { add("−15分", addMin(cur, -15), false, "adj"); add("＋15分", addMin(cur, 15), false, "adj"); }
+        if (cur) { add("−5分", addMin(cur, -5), false, "adj"); add("＋5分", addMin(cur, 5), false, "adj"); }
       });
     }
 
