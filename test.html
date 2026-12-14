@@ -295,12 +295,13 @@
     #gMsg.err { background:#FFEBEE; color:#B71C1C; }
     #gMsg.pick { background:#E3F2FD; color:#0D47A1; }
     /* ±5分：表のすぐ下に、いつも同じ場所・同じ大きさで出す（選んでいない間は薄くする） */
-    #gAdj { flex:0 0 auto; border-top:2px solid #1F4E79; border-bottom:2px solid #1F4E79; background:#F5F9FF; padding:4px 8px; }
+    #gAdj { flex:0 0 auto; border-top:2px solid #1F4E79; border-bottom:2px solid #1F4E79; background:#F5F9FF; padding:3px 6px; }
     #gAdjText { display:none; }   /* 選んでいる時間は、上のお知らせ欄に出す */
-    #gAdjRow { display:flex; gap:10px; }
-    .gAdjBox { flex:1 1 0; display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #90A4AE; border-radius:10px; padding:5px 6px; }
-    .gAdjBox b { font-size:min(3.6vw, 19px); color:#1F4E79; white-space:nowrap; width:3.2em; text-align:center; }
-    .gAdjBox button { flex:1 1 0; font-size:min(3.6vw, 20px); font-weight:bold; min-height:50px; border:2px solid #0D47A1; background:#E3F2FD;
+    #gAdjRow { display:flex; gap:8px; }
+    .gAdjBox { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:5px; background:#fff; border:1px solid #90A4AE; border-radius:10px; padding:3px 5px; }
+    .gAdjBox b { flex:0 0 auto; font-size:min(3.2vw, 17px); color:#1F4E79; white-space:nowrap; text-align:center; line-height:1.1; }
+    .gAdjBox b small { display:block; font-size:min(2.4vw, 12px); color:#555; font-weight:normal; }
+    .gAdjBox button { flex:1 1 0; min-width:0; overflow:hidden; font-size:min(3.2vw, 18px); font-weight:bold; min-height:40px; border:2px solid #0D47A1; background:#E3F2FD;
                       color:#0D47A1; border-radius:10px; white-space:nowrap; padding:0 4px; }
     .gAdjBox button:active { background:#0D47A1; color:#fff; }
     #gAdj.off .gAdjBox { opacity:0.35; }
@@ -314,7 +315,7 @@
     .gKoma.gap { background:#EEEEEE; border-color:#ccc; color:#888; font-weight:normal; }
     .gBand { height:24px; display:flex; align-items:center; justify-content:center; font-size:min(3vw, 15px); font-weight:bold; line-height:1.05;
              overflow:hidden; white-space:nowrap; border:1px solid #fff; border-radius:5px; padding:0 2px; touch-action:pan-y; }
-    .gCell { height:34px; border-left:1px solid #fff; border-top:1px solid #fff; position:relative; font-size:min(2.4vw, 12px); color:#555;
+    .gCell { height:var(--gc, 34px); border-left:1px solid #fff; border-top:1px solid #fff; position:relative; font-size:min(2.4vw, 12px); color:#555;
              padding:2px 0 0 2px; white-space:nowrap; overflow:hidden; }
     .gCell.h0 { border-left:3px solid #000; }
     .gCell { touch-action:none; }   /* マスの上は、指でなぞると選ぶ */
@@ -323,7 +324,7 @@
     .gCell.sel::after { content:""; position:absolute; inset:0; background:rgba(13,71,161,0.30); }
     .gCell.anchor { box-shadow: inset 0 0 0 4px #E65100; }
     .gEmpty { height:46px; }
-    #gBtns { flex:1 1 0; min-height:130px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px 8px 10px; }
+    #gBtns { flex:1 1 0; min-height:150px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px 8px 10px; }
     .gGrp { margin:6px 0 2px; font-size:min(3.2vw, 16px); color:#555; font-weight:bold; }
     .gGb { display:flex; flex-wrap:wrap; gap:6px; }
     .gTb { font-size:min(3.8vw, 20px); font-weight:bold; padding:10px 12px; border:1px solid #888; border-radius:8px; color:#222; }
@@ -476,8 +477,8 @@
     <div id="gBody"></div>
     <div id="gAdj" class="off"><div id="gAdjText">マスを選ぶと、ここで 5分ずつ 直せます</div>
       <div id="gAdjRow">
-        <div class="gAdjBox"><b>始まり</b><button type="button" onclick="gAdj('a',-1)">◀ 5分早く</button><button type="button" onclick="gAdj('a',1)">5分遅く ▶</button></div>
-        <div class="gAdjBox"><b>終わり</b><button type="button" onclick="gAdj('z',-1)">◀ 5分早く</button><button type="button" onclick="gAdj('z',1)">5分遅く ▶</button></div>
+        <div class="gAdjBox"><b>始まり<small>5分ずつ</small></b><button type="button" onclick="gAdj('a',-1)">◀ 早く</button><button type="button" onclick="gAdj('a',1)">遅く ▶</button></div>
+        <div class="gAdjBox"><b>終わり<small>5分ずつ</small></b><button type="button" onclick="gAdj('z',-1)">◀ 早く</button><button type="button" onclick="gAdj('z',1)">遅く ▶</button></div>
       </div></div>
     <div id="gBtns"></div>
     <div id="gFoot">
@@ -497,7 +498,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14d 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14e 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -1627,8 +1628,21 @@
       gHist = []; gSelA = gSelZ = -1; gWait = false; gLast = null; gSetDirty(false);
       document.getElementById("gName").textContent = r.name + " さん（今日）";
       gShowSum(null);
-      gRender(); gButtons();
+      gRender(); gButtons(); gFit();
     }
+    // マスの高さを、タブレットの画面に合わせて大きくする（作業ボタンの所は 150px 残す）（2026-12-14e）
+    function gFit() {
+      const body = document.getElementById("gBody"), scr = document.getElementById("gridScreen");
+      if (!G || !body || scr.style.display === "none") return;
+      body.style.setProperty("--gc", "34px");
+      const others = document.getElementById("gHead").offsetHeight + document.getElementById("gAdj").offsetHeight +
+        document.getElementById("gFoot").offsetHeight + 166;
+      const room = scr.clientHeight - others - body.scrollHeight;
+      const rows = body.querySelectorAll(".gRow").length || 1;
+      const h = Math.max(34, Math.min(64, 34 + Math.floor(room / rows)));
+      body.style.setProperty("--gc", h + "px");
+    }
+    window.addEventListener("resize", function () { gFit(); });
     function gShowSum(after) {
       const s = document.getElementById("gSum");
       const now = G.byRate || [];
