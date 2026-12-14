@@ -333,6 +333,16 @@
     #gFoot button { font-size:min(4.2vw, 22px); font-weight:bold; padding:12px 10px; border-radius:10px; border:1px solid #777; background:#fff; }
     #gSave { flex:1 1 auto; background:#2E7D32 !important; color:#fff; border:0 !important; }
     #gSave:disabled { background:#9E9E9E !important; }
+    /* 修正画面を簡単に（2026-12-14f） */
+    #staffScreen .slotRow .tShow { flex:1 1 auto; min-width:4.2em; text-align:center; font-size:min(6vw, 34px) !important; font-weight:bold;
+                                   color:#0D47A1; background:#F5F9FF; border:2px solid #90A4AE; border-radius:10px; padding:0.6vw 1.5vw; }
+    .stepRow { display:flex; gap:2vw; margin:-0.5vw 0 2vw; }
+    .stepRow .tStep { flex:1 1 0; min-width:0; font-size:min(3.6vw, 20px); font-weight:bold; padding:2.2vw 1vw; border:2px solid #0D47A1;
+                                   background:#E3F2FD; color:#0D47A1; border-radius:10px; white-space:nowrap; touch-action:manipulation; }
+    .stepRow .tStep:active { background:#0D47A1; color:#fff; }
+    #oldSlots { margin-top:5vw; border-top:1px dashed #bbb; padding-top:2vw; }
+    #oldSlots summary { font-size:min(3.6vw, 20px); color:#555; padding:2vw 1vw; cursor:pointer; }
+    #oldSlots summary small { display:block; font-size:min(2.8vw, 15px); color:#999; margin-top:0.5vw; }
   </style>
 </head>
 <body>
@@ -436,19 +446,8 @@
 
     <div class="box" id="editBox" style="display:none">
       <div id="staffSum"></div>
-      <label>出勤・退勤時刻 <span class="hint">（遅刻・早退。青いボタンは押すとすぐ保存）</span></label>
-      <div class="slotRow">
-        <span class="tLab">出勤</span><select id="editIn" class="tSel" onchange="markNeedSave('in')"></select>
-        <button class="btn" id="saveIn" onclick="saveTime('in', this)">保存</button>
-      </div>
-      <div class="qRow" id="qIn"></div>
-      <div class="slotRow">
-        <span class="tLab">退勤</span><select id="editOut" class="tSel" onchange="markNeedSave('out')"></select>
-        <button class="btn" id="saveOut" onclick="saveTime('out', this)">保存</button>
-      </div>
-      <div class="qRow" id="qOut"></div>
-      <div id="punchNote" style="font-size:3.2vw;color:#777;margin-top:1vw"></div>
-
+      <label style="margin-top:2vw">作業内容</label>
+      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>作業の変更・10分休憩・コマをまたぐ変更も、ここで</small></button>
       <label style="margin-top:4vw">昼食 <span class="hint">（押すと、すぐ保存）</span></label>
       <select id="editLunch" style="display:none"></select>
       <div class="choice" id="chLunch"></div>
@@ -459,10 +458,24 @@
       <div class="choiceRow"><span class="tLab">行き</span><div class="choice" id="chGo"></div></div>
       <div class="choiceRow"><span class="tLab">帰り</span><div class="choice" id="chBack"></div></div>
 
-      <label style="margin-top:3vw">作業内容</label>
-      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>作業の途中の変更・10分休憩・コマをまたぐ変更も</small></button>
-      <label style="margin-top:1vw">（前の形）時間帯ごとに直す</label>
+      <label style="margin-top:4vw">出勤・退勤時刻 <span class="hint">（遅刻・早退。青いボタンは押すとすぐ保存）</span></label>
+      <div class="slotRow">
+        <span class="tLab">出勤</span><select id="editIn" class="tSel" style="display:none" onchange="markNeedSave('in')"></select><span class="tShow" id="editInShow">ー</span>
+        <button class="btn" id="saveIn" onclick="saveTime('in', this)">保存</button>
+      </div>
+      <div class="stepRow"><button type="button" class="tStep" onclick="stepTime('in',-1)">◀ 5分早く</button><button type="button" class="tStep" onclick="stepTime('in',1)">5分遅く ▶</button></div>
+      <div class="qRow" id="qIn"></div>
+      <div class="slotRow">
+        <span class="tLab">退勤</span><select id="editOut" class="tSel" style="display:none" onchange="markNeedSave('out')"></select><span class="tShow" id="editOutShow">ー</span>
+        <button class="btn" id="saveOut" onclick="saveTime('out', this)">保存</button>
+      </div>
+      <div class="stepRow"><button type="button" class="tStep" onclick="stepTime('out',-1)">◀ 5分早く</button><button type="button" class="tStep" onclick="stepTime('out',1)">5分遅く ▶</button></div>
+      <div class="qRow" id="qOut"></div>
+      <div id="punchNote" style="font-size:3.2vw;color:#777;margin-top:1vw"></div>
+
+      <details id="oldSlots"><summary>前の形（時間帯ごとに直す）を開く<small>ふだんは使いません</small></summary>
       <div id="slotList"></div>
+      </details>
 
       <div id="changeBox"><div class="cTitle">今日 直したこと（✓＝保存できた）</div><div id="changeList"></div></div>
       <button class="btn btnGray" onclick="closeStaff()">修正を終えて戻る</button>
@@ -498,7 +511,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14e 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14f 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -2030,6 +2043,19 @@
         sel.add(new Option(Number(v.slice(0, 2)) + ":" + v.slice(3), v), at);
       }
       sel.value = v;
+      const show = document.getElementById(id + "Show");
+      if (show) show.textContent = v ? Number(v.slice(0, 2)) + ":" + v.slice(3) : "ー";
+    }
+    // ◀▶：5分の目にそろえて動かす（10:13 → 早く 10:10／遅く 10:15）。時刻がないときは、打刻か今の時刻から
+    function stepTime(which, d) {
+      const id = which === "in" ? "editIn" : "editOut";
+      let v = hm2(document.getElementById(id).value);
+      if (!v) v = hm2(which === "in" ? staffSummary.actualIn : staffSummary.actualOut) || nowHM();
+      let m = Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
+      m = d < 0 ? (m % 5 ? m - m % 5 : m - 5) : (m % 5 ? m + 5 - m % 5 : m + 5);
+      m = Math.max(7 * 60, Math.min(18 * 60, m));
+      setTimeSel(id, ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2));
+      markNeedSave(which); renderQuick();
     }
     function quickTime(which, v, save, el) {
       const input = document.getElementById(which === "in" ? "editIn" : "editOut");
@@ -2052,7 +2078,6 @@
         if (punch && punch !== cur) add("打刻の " + punch + " にする", punch, true);
         // 遅刻は打刻があれば打刻の時刻だけ。早退は「今」がいちばん多い
         if (now !== cur && now !== punch && (which === "out" || !punch)) add("今 " + now + " で" + a[4], now, true);
-        if (cur) { add("−5分", addMin(cur, -5), false, "adj"); add("＋5分", addMin(cur, 5), false, "adj"); }
       });
     }
 
