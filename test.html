@@ -343,6 +343,9 @@
     #oldSlots { margin-top:5vw; border-top:1px dashed #bbb; padding-top:2vw; }
     #oldSlots summary { font-size:min(3.6vw, 20px); color:#555; padding:2vw 1vw; cursor:pointer; }
     #oldSlots summary small { display:block; font-size:min(2.8vw, 15px); color:#999; margin-top:0.5vw; }
+    .slotSplit { font-size:min(3.6vw, 20px); color:#333; background:#FFF8E1; border-radius:6px; padding:1.5vw 2vw; margin-bottom:1.5vw; }
+    .slotGo { width:100%; font-size:min(3.8vw, 21px); font-weight:bold; padding:2.2vw 1vw; border:2px solid #0D47A1; background:#E3F2FD;
+              color:#0D47A1; border-radius:10px; touch-action:manipulation; }
   </style>
 </head>
 <body>
@@ -447,7 +450,9 @@
     <div class="box" id="editBox" style="display:none">
       <div id="staffSum"></div>
       <label style="margin-top:2vw">作業内容</label>
-      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>作業の変更・10分休憩・コマをまたぐ変更も、ここで</small></button>
+      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>途中の変更・10分休憩・コマをまたぐ変更は、ここで</small></button>
+      <label style="margin-top:3vw">コマ全体の作業を変える <span class="hint">（選ぶと、すぐ保存）</span></label>
+      <div id="slotList"></div>
       <label style="margin-top:4vw">昼食 <span class="hint">（押すと、すぐ保存）</span></label>
       <select id="editLunch" style="display:none"></select>
       <div class="choice" id="chLunch"></div>
@@ -473,9 +478,6 @@
       <div class="qRow" id="qOut"></div>
       <div id="punchNote" style="font-size:3.2vw;color:#777;margin-top:1vw"></div>
 
-      <details id="oldSlots"><summary>前の形（時間帯ごとに直す）を開く<small>ふだんは使いません</small></summary>
-      <div id="slotList"></div>
-      </details>
 
       <div id="changeBox"><div class="cTitle">今日 直したこと（✓＝保存できた）</div><div id="changeList"></div></div>
       <button class="btn btnGray" onclick="closeStaff()">修正を終えて戻る</button>
@@ -511,7 +513,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14f 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14g 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -1418,54 +1420,32 @@
         head.textContent = info.warn ? "⚠ " + label + "（作業が未選択）" : label;
         wrap.appendChild(head);
 
-        // 作業内容
-        const sel = document.createElement("select");
-        const blank = document.createElement("option");
-        blank.value = ""; blank.textContent = "（作業なし）";
-        sel.appendChild(blank);
-        fillTaskOptions(sel);
-        sel.value = (s.slotTasks && s.slotTasks[i]) || "";
-        sel.onchange = () => saveWork(i, sel.value, "1", sel);
-        wrap.appendChild(sel);
-
-        // 実際に作業した時間（途中で抜けた場合だけ入力）
-        const line = document.createElement("div");
-        line.className = "slotRow";
-        const lab = document.createElement("span");
-        lab.textContent = "実際の時間";
-        const inp = document.createElement("input");
-        inp.type = "text";
-        inp.placeholder = info.defaultRange || "";
-        inp.value = info.real || "";
-        const btn = document.createElement("button");
-        btn.className = "btn";
-        btn.textContent = "保存";
-        btn.onclick = () => saveSlotTime(i, inp.value.trim(), btn);
-        const clr = document.createElement("button");
-        clr.className = "btn btnGray";
-        clr.textContent = "戻す";
-        clr.onclick = () => { inp.value = ""; saveSlotTime(i, "", clr); };
-        line.appendChild(lab); line.appendChild(inp); line.appendChild(btn); line.appendChild(clr);
-        wrap.appendChild(line);
-
-        // 2つ目の作業（作業①に実時間を入れると、その枠の残り時間を担当する）
-        if (info.rest) {
-          const lab2 = document.createElement("div");
-          lab2.className = "restLabel";
-          lab2.textContent = "残り " + info.rest + " の作業";
-          const sel2 = document.createElement("select");
-          const b2 = document.createElement("option");
-          b2.value = ""; b2.textContent = "（作業なし）";
-          sel2.appendChild(b2);
-          fillTaskOptions(sel2);
-          sel2.value = (s.slotTasks2 && s.slotTasks2[i]) || "";
-          sel2.onchange = () => saveWork(i, sel2.value, "2", sel2);
-          wrap.appendChild(lab2);
-          wrap.appendChild(sel2);
+        // 作業内容：コマ全体を1つの作業にするときだけ、ここで選ぶ（手で時刻を打つ欄はなくした 2026-12-14g）
+        const t1 = (s.slotTasks && s.slotTasks[i]) || "", t2 = (s.slotTasks2 && s.slotTasks2[i]) || "";
+        if (info.real || t2) {
+          // 途中で作業を変えているコマ：ここで選ぶと半分だけ変わってしまうので、5分マスへ案内する
+          const note = document.createElement("div");
+          note.className = "slotSplit";
+          note.textContent = (t1 || "（作業なし）") + "　" + (info.real || "") +
+            (info.rest ? "　／　" + (t2 || "（作業なし）") + "　" + info.rest : "");
+          const go = document.createElement("button");
+          go.type = "button"; go.className = "slotGo"; go.textContent = "途中で変えています → 5分マスで直す";
+          go.onclick = function () { gridOpen(); };
+          wrap.appendChild(note); wrap.appendChild(go);
+        } else {
+          const sel = document.createElement("select");
+          const blank = document.createElement("option");
+          blank.value = ""; blank.textContent = "（作業なし）";
+          sel.appendChild(blank);
+          fillTaskOptions(sel);
+          sel.value = t1;
+          sel.onchange = () => saveWork(i, sel.value, "1", sel);
+          wrap.appendChild(sel);
         }
 
         box.appendChild(wrap);
       });
+      gPrefetch();
     }
 
     // ---- 保存したことが分かるようにする（2026-11-10） ----
@@ -1510,6 +1490,7 @@
     }
     function startSave(el, what, ck) {
       pendingSaves++;
+      if (!ck || ["lunch", "editGo", "editBack"].indexOf(ck.key) < 0) gPre = null;
       let ch = ck ? changes.filter(function (c) { return c.key === ck.key; })[0] : null;
       if (ch) {
         ch.to = ck.to;
@@ -1626,12 +1607,31 @@
       gMsg("", "読み込み中…");
       gLoad();
     }
+    // 先に読んでおく（2026-12-14g）。押したときに届いていれば、すぐ出す。まだなら、届きしだい出す
+    let gPre = null;
+    function gPrefetch() {
+      if (!confirmUid || document.getElementById("gridScreen").style.display === "flex") return;
+      const me = { uid: confirmUid, r: null, wait: null };
+      gPre = me;
+      callApi(withPin({ uid: me.uid, action: "gridLoad" }), function (r) {
+        if (r.status !== "ok") { if (gPre === me) gPre = null; if (me.wait) me.wait(r); return; }
+        me.r = r;
+        if (me.wait) { if (gPre === me) gPre = null; me.wait(r); }
+      }, function () { if (gPre === me) gPre = null; if (me.wait) me.wait(null); });
+    }
     function gLoad() {
-      callApi(withPin({ uid: confirmUid, action: "gridLoad" }), function (r) {
+      const done = function (r) {
+        if (!r) { gMsg("err", "× 通信エラーで読み込めませんでした。閉じて、もう一度開いてください"); return; }
         if (r.status !== "ok") { gMsg("err", "× " + (r.message || "読み込めませんでした")); return; }
         gShow(r);
         gMsg("", "① マスを指でなぞる（または 始まり→終わりの順に押す）→ ② 下の作業ボタン → ③ 最後に「保存する」");
-      }, function () { gMsg("err", "× 通信エラーで読み込めませんでした。閉じて、もう一度開いてください"); });
+      };
+      if (gPre && gPre.uid === confirmUid) {
+        const p = gPre;
+        if (p.r) { gPre = null; done(p.r); return; }
+        p.wait = done; return;
+      }
+      callApi(withPin({ uid: confirmUid, action: "gridLoad" }), done, function () { done(null); });
     }
     function gShow(r) {
       G = r;
@@ -1963,6 +1963,7 @@
     function gClose() {
       if (gDirty && !confirm("保存していない変更があります。保存せずに閉じますか？")) return;
       document.getElementById("gridScreen").style.display = "none";
+      setTimeout(gPrefetch, 0);
       G = null; gSetDirty(false);
     }
 
