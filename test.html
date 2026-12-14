@@ -276,47 +276,59 @@
     #gridOpen { display:block; width:100%; font-size:min(4.6vw, 26px); padding:3vw 2vw; margin:1vw 0 3vw; border:0; border-radius:12px;
                 background:#0D47A1; color:#fff; font-weight:bold; }
     #gridOpen small { display:block; font-size:min(3.2vw, 17px); font-weight:normal; margin-top:0.6vw; opacity:0.9; }
-    #gridScreen { display:none; position:fixed; inset:0; z-index:30; background:#fff; overflow-y:auto; overflow-x:hidden;
-                  font-family:inherit; color:#222; -webkit-user-select:none; user-select:none; touch-action:pan-y; }
-    #gHead { position:sticky; top:0; z-index:3; background:#fff; border-bottom:2px solid #1F4E79; padding:8px 10px 6px; }
-    #gTop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    #gName { font-size:min(5vw, 28px); font-weight:bold; color:#1F4E79; }
-    #gSum { margin-left:auto; font-size:min(3.6vw, 20px); font-weight:bold; padding:4px 10px; border-radius:8px; background:#F2F2F2; }
+    /* 画面全体は動かさない。表（#gBody）と作業ボタン（#gBtns）だけが、それぞれの中で動く（2026-12-14d） */
+    #gridScreen { display:none; position:fixed; inset:0; z-index:30; background:#fff; overflow:hidden; flex-direction:column;
+                  font-family:inherit; color:#222; -webkit-user-select:none; user-select:none; overscroll-behavior:none; }
+    #gridScreen button { touch-action:manipulation; }   /* すばやく2回押しても、画面が大きくならない */
+    #gHead { flex:0 0 auto; background:#fff; border-bottom:2px solid #1F4E79; padding:8px 10px 6px; }
+    #gTop { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; height:2.2em; }
+    #gName { font-size:min(4.6vw, 26px); font-weight:bold; color:#1F4E79; white-space:nowrap; overflow:hidden; flex:0 1 auto; }
+    #gSum { margin-left:auto; flex:0 0 auto; white-space:nowrap; font-size:min(3.3vw, 18px); font-weight:bold; padding:4px 10px; border-radius:8px; background:#F2F2F2; }
     #gSum.changed { background:#FFE699; }
     #gSum.err { background:#FFEBEE; color:#B71C1C; }
-    #gRates { font-size:min(3.2vw, 17px); color:#333; margin-top:4px; }
+    #gRates { font-size:min(3vw, 15px); color:#333; height:1.9em; white-space:nowrap; overflow:hidden; }
     #gRates span { display:inline-block; background:#F2F2F2; border-radius:6px; padding:2px 8px; margin:2px 4px 0 0; }
     #gRates span.chg { background:#FFE699; font-weight:bold; }
-    #gMsg { font-size:min(3.6vw, 20px); font-weight:bold; padding:6px 10px; border-radius:8px; margin-top:6px; background:#FFF8E1; color:#5D4037; }
+    #gMsg { font-size:min(3.1vw, 17px); font-weight:bold; padding:3px 10px; border-radius:8px; margin-top:4px; background:#FFF8E1; color:#5D4037;
+            height:2.7em; line-height:1.35; overflow:hidden; display:flex; align-items:center; }
     #gMsg.ok { background:#E8F5E9; color:#1B5E20; }
     #gMsg.err { background:#FFEBEE; color:#B71C1C; }
     #gMsg.pick { background:#E3F2FD; color:#0D47A1; }
-    #gAdj { display:none; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:min(3.4vw, 18px); font-weight:bold; color:#0D47A1; }
-    #gAdj button { font-size:min(3.8vw, 20px); font-weight:bold; padding:8px 12px; border:2px solid #0D47A1; background:#E3F2FD; color:#0D47A1; border-radius:8px; }
-    #gAdjText { margin-right:4px; }
-    #gBody { padding:6px 8px 0; }
-    .gHour { display:grid; grid-template-columns: 54px repeat(12, 1fr); margin-bottom:10px; }
-    .gHl { grid-column:1; font-size:min(4vw, 22px); font-weight:bold; color:#1F4E79; display:flex; align-items:center; justify-content:center; }
-    .gKoma { font-size:min(3vw, 15px); font-weight:bold; text-align:center; background:#FFF3CD; border:1px solid #C9A227; border-radius:6px;
-             margin:0 1px 2px; padding:3px 0; white-space:nowrap; overflow:hidden; }
-    .gBand { height:30px; display:flex; align-items:center; justify-content:center; font-size:min(3.1vw, 15px); font-weight:bold; line-height:1.05;
-             overflow:hidden; white-space:nowrap; border:1px solid #fff; border-radius:5px; padding:0 2px; }
-    .gCell { height:46px; border-left:1px solid #fff; border-top:1px solid #fff; position:relative; font-size:min(2.6vw, 12px); color:#555;
-             padding:2px 0 0 3px; }
+    /* ±5分：表のすぐ下に、いつも同じ場所・同じ大きさで出す（選んでいない間は薄くする） */
+    #gAdj { flex:0 0 auto; border-top:2px solid #1F4E79; border-bottom:2px solid #1F4E79; background:#F5F9FF; padding:4px 8px; }
+    #gAdjText { display:none; }   /* 選んでいる時間は、上のお知らせ欄に出す */
+    #gAdjRow { display:flex; gap:10px; }
+    .gAdjBox { flex:1 1 0; display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #90A4AE; border-radius:10px; padding:5px 6px; }
+    .gAdjBox b { font-size:min(3.6vw, 19px); color:#1F4E79; white-space:nowrap; width:3.2em; text-align:center; }
+    .gAdjBox button { flex:1 1 0; font-size:min(3.6vw, 20px); font-weight:bold; min-height:50px; border:2px solid #0D47A1; background:#E3F2FD;
+                      color:#0D47A1; border-radius:10px; white-space:nowrap; padding:0 4px; }
+    .gAdjBox button:active { background:#0D47A1; color:#fff; }
+    #gAdj.off .gAdjBox { opacity:0.35; }
+    #gBody { flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:6px 8px 2px; }
+    .gRow { display:grid; grid-template-columns: 84px repeat(12, 1fr); margin-bottom:5px; }
+    .gHl { grid-column:1; font-size:min(3.2vw, 17px); font-weight:bold; color:#1F4E79; display:flex; align-items:center; justify-content:center;
+           text-align:center; line-height:1.2; background:#F3F6FA; border-radius:6px; margin-right:4px; touch-action:pan-y; }
+    .gLunch { text-align:center; font-size:min(3vw, 15px); color:#777; margin:1px 0 5px; border-top:2px dashed #bbb; padding-top:2px; }
+    .gKoma { font-size:min(2.9vw, 14px); font-weight:bold; text-align:center; background:#FFF3CD; border:1px solid #C9A227; border-radius:6px;
+             margin:0 1px 2px; padding:1px 0; white-space:nowrap; overflow:hidden; touch-action:pan-y; }
+    .gKoma.gap { background:#EEEEEE; border-color:#ccc; color:#888; font-weight:normal; }
+    .gBand { height:24px; display:flex; align-items:center; justify-content:center; font-size:min(3vw, 15px); font-weight:bold; line-height:1.05;
+             overflow:hidden; white-space:nowrap; border:1px solid #fff; border-radius:5px; padding:0 2px; touch-action:pan-y; }
+    .gCell { height:34px; border-left:1px solid #fff; border-top:1px solid #fff; position:relative; font-size:min(2.4vw, 12px); color:#555;
+             padding:2px 0 0 2px; white-space:nowrap; overflow:hidden; }
     .gCell.h0 { border-left:3px solid #000; }
-    .gCell { touch-action:none; }   /* マスの上は、指でなぞると選ぶ（画面は動かない） */
-    .gHl { touch-action:pan-y; background:#F3F6FA; border-radius:6px; margin-right:3px; }
+    .gCell { touch-action:none; }   /* マスの上は、指でなぞると選ぶ */
     .gCell.dark { color:#bbb; }
     .gCell.sel { box-shadow: inset 0 0 0 3px #0D47A1; }
     .gCell.sel::after { content:""; position:absolute; inset:0; background:rgba(13,71,161,0.30); }
     .gCell.anchor { box-shadow: inset 0 0 0 4px #E65100; }
     .gEmpty { height:46px; }
-    #gBtns { padding:4px 8px 0; }
+    #gBtns { flex:1 1 0; min-height:130px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px 8px 10px; }
     .gGrp { margin:6px 0 2px; font-size:min(3.2vw, 16px); color:#555; font-weight:bold; }
     .gGb { display:flex; flex-wrap:wrap; gap:6px; }
     .gTb { font-size:min(3.8vw, 20px); font-weight:bold; padding:10px 12px; border:1px solid #888; border-radius:8px; color:#222; }
     .gTb .yen { display:inline-block; margin-left:6px; font-size:min(3vw, 15px); background:rgba(255,255,255,0.75); border-radius:4px; padding:0 4px; color:#1F4E79; }
-    #gFoot { position:sticky; bottom:0; z-index:3; background:#fff; border-top:2px solid #1F4E79; padding:8px 10px; display:flex; gap:8px; margin-top:12px; }
+    #gFoot { flex:0 0 auto; background:#fff; border-top:2px solid #1F4E79; padding:8px 10px; display:flex; gap:8px; }
     #gFoot button { font-size:min(4.2vw, 22px); font-weight:bold; padding:12px 10px; border-radius:10px; border:1px solid #777; background:#fff; }
     #gSave { flex:1 1 auto; background:#2E7D32 !important; color:#fff; border:0 !important; }
     #gSave:disabled { background:#9E9E9E !important; }
@@ -460,11 +472,13 @@
       <div id="gTop"><span id="gName"></span><span id="gSum">読み込み中…</span></div>
       <div id="gRates"></div>
       <div id="gMsg"></div>
-      <div id="gAdj"><span id="gAdjText"></span>
-        <span>始まり</span><button type="button" onclick="gAdj('a',-1)">−5分</button><button type="button" onclick="gAdj('a',1)">＋5分</button>
-        <span>　終わり</span><button type="button" onclick="gAdj('z',-1)">−5分</button><button type="button" onclick="gAdj('z',1)">＋5分</button></div>
     </div>
     <div id="gBody"></div>
+    <div id="gAdj" class="off"><div id="gAdjText">マスを選ぶと、ここで 5分ずつ 直せます</div>
+      <div id="gAdjRow">
+        <div class="gAdjBox"><b>始まり</b><button type="button" onclick="gAdj('a',-1)">◀ 5分早く</button><button type="button" onclick="gAdj('a',1)">5分遅く ▶</button></div>
+        <div class="gAdjBox"><b>終わり</b><button type="button" onclick="gAdj('z',-1)">◀ 5分早く</button><button type="button" onclick="gAdj('z',1)">5分遅く ▶</button></div>
+      </div></div>
     <div id="gBtns"></div>
     <div id="gFoot">
       <button type="button" id="gUndo" onclick="gUndo()">↶ 1つ戻す</button>
@@ -483,7 +497,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14c 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14d 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -1589,7 +1603,7 @@
     function gridOpen() {
       if (!confirmUid) return;
       if (pendingSaves > 0) { showToast("busy", "⏳ 保存が終わるまで、少し待ってから押してください", 2500); return; }
-      document.getElementById("gridScreen").style.display = "block";
+      document.getElementById("gridScreen").style.display = "flex";
       document.getElementById("gName").textContent = (staffSummary && staffSummary.name ? staffSummary.name + " さん" : "");
       document.getElementById("gSum").className = ""; document.getElementById("gSum").textContent = "読み込み中…";
       document.getElementById("gRates").innerHTML = "";
@@ -1602,7 +1616,7 @@
       callApi(withPin({ uid: confirmUid, action: "gridLoad" }), function (r) {
         if (r.status !== "ok") { gMsg("err", "× " + (r.message || "読み込めませんでした")); return; }
         gShow(r);
-        gMsg("", "① マスを指でなぞる（または 始まり→終わりの順に押す）→ ② 下の作業ボタン → ③ 最後に「保存する」。画面を上下に動かすときは、左の「〇時」の所をなぞってください");
+        gMsg("", "① マスを指でなぞる（または 始まり→終わりの順に押す）→ ② 下の作業ボタン → ③ 最後に「保存する」");
       }, function () { gMsg("err", "× 通信エラーで読み込めませんでした。閉じて、もう一度開いてください"); });
     }
     function gShow(r) {
@@ -1640,21 +1654,40 @@
       }).join("");
     }
 
-    // ---- 描く：1時間を1段（5分×12マス）。上から コマの札・作業名の帯・5分のマス ----
+    // ---- 段の分け方：コマごと。短いコマ・休憩は、12マス（1時間）までなら同じ段に並べる（2026-12-14d） ----
+    function gRows() {
+      const NN = G.n * 2, segs = [];
+      const slotOf = function (x) { const t = gT(x); for (let k = 0; k < G.slots.length; k++) if (t >= G.slots[k].start && t < G.slots[k].end) return k; return -1; };
+      for (let x = 0; x < NN; x++) {
+        const k = slotOf(x), half = x < G.n ? 0 : 1, last = segs[segs.length - 1];
+        if (last && last.k === k && last.half === half && last.z === x - 1) { last.z = x; continue; }
+        segs.push({ k: k, half: half, a: x, z: x });
+      }
+      const rows = [];
+      segs.forEach(function (sg) {
+        const r = rows[rows.length - 1], len = sg.z - sg.a + 1;
+        if (r && r.half === sg.half && (r.z - r.a + 1) + len <= 12) { r.segs.push(sg); r.z = sg.z; return; }
+        rows.push({ half: sg.half, a: sg.a, z: sg.z, segs: [sg] });
+      });
+      return rows;
+    }
+    // ---- 描く：上から コマの札・作業名の帯・5分のマス ----
     function gRender() {
-      const NN = G.n * 2;
-      const hours = {};   // 時 → [x...]
-      for (let x = 0; x < NN; x++) { const h = Math.floor(gT(x) / 60); (hours[h] = hours[h] || []).push(x); }
       const out = [];
-      Object.keys(hours).map(Number).sort(function (a, b) { return a - b; }).forEach(function (h) {
-        const xs = hours[h];
-        const colOf = function (x) { return (gT(x) % 60) / 5 + 2; };
-        out.push('<div class="gHour"><div class="gHl" style="grid-row:1/4">' + h + '時</div>');
-        // コマの札
-        G.slots.forEach(function (sl, k) {
-          const inRow = xs.filter(function (x) { const t = gT(x); return t >= sl.start && t < sl.end; });
-          if (!inRow.length) return;
-          out.push('<div class="gKoma" data-k="' + k + '" style="grid-row:1;grid-column:' + colOf(inRow[0]) + '/span ' + inRow.length + '">' + escHtml(sl.label) + '</div>');
+      let prevHalf = 0;
+      gRows().forEach(function (row) {
+        if (row.half !== prevHalf) { out.push('<div class="gLunch">お昼休み</div>'); prevHalf = row.half; }
+        const xs = []; for (let x = row.a; x <= row.z; x++) xs.push(x);
+        const colOf = function (x) { return x - row.a + 2; };
+        out.push('<div class="gRow"><div class="gHl" style="grid-row:1/4">' + gHm(gT(row.a)) + '<br>〜' + gHm(gT(row.z) + 5) + '</div>');
+        // コマの札（コマの外＝休憩などは、灰色の札）
+        row.segs.forEach(function (sg) {
+          const n = sg.z - sg.a + 1;
+          if (sg.k >= 0) {
+            out.push('<div class="gKoma" data-k="' + sg.k + '" style="grid-row:1;grid-column:' + colOf(sg.a) + '/span ' + n + '">' + escHtml(G.slots[sg.k].label) + '</div>');
+          } else {
+            out.push('<div class="gKoma gap" style="grid-row:1;grid-column:' + colOf(sg.a) + '/span ' + n + '">' + gHm(gT(sg.a)) + '〜' + gHm(gT(sg.z) + 5) + '</div>');
+          }
         });
         // 作業名の帯（同じ作業が続くところは1つ）
         let i = 0;
@@ -1670,11 +1703,11 @@
           i = j + 1;
         }
         // 5分のマス
+        const segStart = {}; row.segs.forEach(function (sg) { if (sg.a !== row.a) segStart[sg.a] = 1; });
         xs.forEach(function (x) {
-          const m = gT(x) % 60;
-          const cls = "gCell" + (m === 0 || m === 30 ? " h0" : "") + (gLocked(x) ? " dark" : "") +
+          const cls = "gCell" + (segStart[x] ? " h0" : "") + (gLocked(x) ? " dark" : "") +
             (gSelA >= 0 && x >= gSelA && x <= gSelZ ? " sel" : "") + (gWait && x === gSelA ? " anchor" : "");
-          out.push('<div class="' + cls + '" data-x="' + x + '" style="grid-row:3;grid-column:' + colOf(x) + ';background:' + gBg(gVals[x], gKinds[x]) + '">:' + ("0" + m).slice(-2) + '</div>');
+          out.push('<div class="' + cls + '" data-x="' + x + '" style="grid-row:3;grid-column:' + colOf(x) + ';background:' + gBg(gVals[x], gKinds[x]) + '">' + gHm(gT(x)) + '</div>');
         });
         out.push('</div>');
       });
@@ -1807,9 +1840,8 @@
       gWait = false;
       gLast = { t: t, base: snap };   // 選んだまま ±5分 で直せるように、塗る前を覚えておく
       gSetDirty(true); gRender();
-      gMsg("ok", txt + " を「" + (t || "空欄") + "」にしました（まだ保存していません）。長さは上の ±5分 で直せます");
+      gMsg("ok", txt + " を「" + (t || "空欄") + "」にしました（まだ保存していません）。長さは表の下の ◀▶ で直せます");
       gCalcSoon();
-      document.getElementById("gridScreen").scrollTo({ top: 0, behavior: "smooth" });
     });
 
     // ---- 選んだ時間を ±5分 で直す（2026-12-14 その3）----
@@ -1818,11 +1850,13 @@
     function gAdjShow() {
       const bar = document.getElementById("gAdj");
       if (!bar) return;
-      bar.style.display = (G && gSelA >= 0 && !gWait) ? "flex" : "none";
-      document.getElementById("gAdjText").textContent = gSelA >= 0 ? gSelText() : "";
+      const on = !!(G && gSelA >= 0 && !gWait);
+      bar.className = on ? "" : "off";
+      document.getElementById("gAdjText").textContent = on ? "選んでいる時間： " + gSelText()
+        : (gWait ? "終わりのマスを押してください" : "マスを選ぶと、ここで 5分ずつ 直せます");
     }
     function gAdj(which, d) {
-      if (!G || gSelA < 0) return;
+      if (!G || gSelA < 0 || gWait) { gMsg("err", "先に、マスを選んでください"); return; }
       const lo = gSelA < G.n ? 0 : G.n, hi = gSelA < G.n ? G.n - 1 : 2 * G.n - 1;   // 午前・午後の中だけ
       let a = gSelA, z = gSelZ;
       if (which === "a") a += d; else z += d;
