@@ -449,21 +449,7 @@
 
     <div class="box" id="editBox" style="display:none">
       <div id="staffSum"></div>
-      <label style="margin-top:2vw">作業内容</label>
-      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>途中の変更・10分休憩・コマをまたぐ変更は、ここで</small></button>
-      <label style="margin-top:3vw">コマ全体の作業を変える <span class="hint">（選ぶと、すぐ保存）</span></label>
-      <div id="slotList"></div>
-      <label style="margin-top:4vw">昼食 <span class="hint">（押すと、すぐ保存）</span></label>
-      <select id="editLunch" style="display:none"></select>
-      <div class="choice" id="chLunch"></div>
-
-      <label style="margin-top:4vw">送迎 <span class="hint">（押すと、すぐ保存）</span></label>
-      <select id="editGo" style="display:none"><option>あり</option><option>なし</option></select>
-      <select id="editBack" style="display:none"><option>あり</option><option>なし</option></select>
-      <div class="choiceRow"><span class="tLab">行き</span><div class="choice" id="chGo"></div></div>
-      <div class="choiceRow"><span class="tLab">帰り</span><div class="choice" id="chBack"></div></div>
-
-      <label style="margin-top:4vw">出勤・退勤時刻 <span class="hint">（遅刻・早退。青いボタンは押すとすぐ保存）</span></label>
+      <label>出勤・退勤時刻 <span class="hint">（遅刻・早退。青いボタンは押すとすぐ保存）</span></label>
       <div class="slotRow">
         <span class="tLab">出勤</span><select id="editIn" class="tSel" style="display:none" onchange="markNeedSave('in')"></select><span class="tShow" id="editInShow">ー</span>
         <button class="btn" id="saveIn" onclick="saveTime('in', this)">保存</button>
@@ -478,6 +464,22 @@
       <div class="qRow" id="qOut"></div>
       <div id="punchNote" style="font-size:3.2vw;color:#777;margin-top:1vw"></div>
 
+      <label style="margin-top:4vw">昼食 <span class="hint">（押すと、すぐ保存）</span></label>
+      <select id="editLunch" style="display:none"></select>
+      <div class="choice" id="chLunch"></div>
+
+      <label style="margin-top:4vw">送迎 <span class="hint">（押すと、すぐ保存）</span></label>
+      <select id="editGo" style="display:none"><option>あり</option><option>なし</option></select>
+      <select id="editBack" style="display:none"><option>あり</option><option>なし</option></select>
+      <div class="choiceRow"><span class="tLab">行き</span><div class="choice" id="chGo"></div></div>
+      <div class="choiceRow"><span class="tLab">帰り</span><div class="choice" id="chBack"></div></div>
+
+
+
+      <label style="margin-top:4vw">作業内容</label>
+      <button type="button" id="gridOpen" onclick="gridOpen()">▦ 5分のマスで直す<small>途中の変更・10分休憩・コマをまたぐ変更は、ここで</small></button>
+      <label style="margin-top:3vw">コマ全体の作業を変える <span class="hint">（選ぶと、すぐ保存）</span></label>
+      <div id="slotList"></div>
 
       <div id="changeBox"><div class="cTitle">今日 直したこと（✓＝保存できた）</div><div id="changeList"></div></div>
       <button class="btn btnGray" onclick="closeStaff()">修正を終えて戻る</button>
@@ -513,7 +515,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14g 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14h 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
