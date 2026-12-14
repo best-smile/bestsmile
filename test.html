@@ -291,6 +291,9 @@
     #gMsg.ok { background:#E8F5E9; color:#1B5E20; }
     #gMsg.err { background:#FFEBEE; color:#B71C1C; }
     #gMsg.pick { background:#E3F2FD; color:#0D47A1; }
+    #gAdj { display:none; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:min(3.4vw, 18px); font-weight:bold; color:#0D47A1; }
+    #gAdj button { font-size:min(3.8vw, 20px); font-weight:bold; padding:8px 12px; border:2px solid #0D47A1; background:#E3F2FD; color:#0D47A1; border-radius:8px; }
+    #gAdjText { margin-right:4px; }
     #gBody { padding:6px 8px 0; }
     .gHour { display:grid; grid-template-columns: 54px repeat(12, 1fr); margin-bottom:10px; }
     .gHl { grid-column:1; font-size:min(4vw, 22px); font-weight:bold; color:#1F4E79; display:flex; align-items:center; justify-content:center; }
@@ -457,6 +460,9 @@
       <div id="gTop"><span id="gName"></span><span id="gSum">読み込み中…</span></div>
       <div id="gRates"></div>
       <div id="gMsg"></div>
+      <div id="gAdj"><span id="gAdjText"></span>
+        <span>始まり</span><button type="button" onclick="gAdj('a',-1)">−5分</button><button type="button" onclick="gAdj('a',1)">＋5分</button>
+        <span>　終わり</span><button type="button" onclick="gAdj('z',-1)">−5分</button><button type="button" onclick="gAdj('z',1)">＋5分</button></div>
     </div>
     <div id="gBody"></div>
     <div id="gBtns"></div>
@@ -477,7 +483,7 @@
     }
 
     // 画面を直したら必ず上げる。タブレットが古いファイルを表示していないかの確認に使う。
-    const APP_VERSION = "v2026-12-14b 5分マス 試験用";
+    const APP_VERSION = "v2026-12-14c 5分マス 試験用";
     document.getElementById("appVer").textContent = APP_VERSION;
 
     let busy = false;
@@ -1604,7 +1610,7 @@
       gColors = {}; gRate = {};
       G.tasks.forEach(function (t) { gColors[t.name] = t.color; gRate[t.name] = t.rate; });
       gVals = r.am.concat(r.pm); gKinds = r.kam.concat(r.kpm);
-      gHist = []; gSelA = gSelZ = -1; gWait = false; gSetDirty(false);
+      gHist = []; gSelA = gSelZ = -1; gWait = false; gLast = null; gSetDirty(false);
       document.getElementById("gName").textContent = r.name + " さん（今日）";
       gShowSum(null);
       gRender(); gButtons();
@@ -1673,6 +1679,7 @@
         out.push('</div>');
       });
       document.getElementById("gBody").innerHTML = out.join("");
+      gAdjShow();
     }
     function gSelText() {
       if (gSelA < 0) return "";
@@ -1716,6 +1723,7 @@
       if ((gDrag.a < G.n) !== (x < G.n)) return;   // 午前と午後はまたがない
       gDrag.last = x;
       gWait = false;
+      gLast = null;
       gMark(gDrag.a, x);
       gMsg("pick", "なぞっています： " + gSelText());
     });
@@ -1737,7 +1745,7 @@
       if (k) {
         const sl = G.slots[Number(k.getAttribute("data-k"))];
         const xs = []; for (let x = 0; x < G.n * 2; x++) { const t = gT(x); if (t >= sl.start && t < sl.end) xs.push(x); }
-        gWait = false; gSetSel(xs[0], xs[xs.length - 1]);
+        gLast = null; gWait = false; gSetSel(xs[0], xs[xs.length - 1]);
         gMsg("pick", "選んでいる時間： " + sl.label + " 全体 " + gSelText() + "　→ 下の作業ボタンを押してください");
         return;
       }
@@ -1750,7 +1758,7 @@
         const half = function (x) { return x < G.n ? 0 : 1; };
         while (a - 1 >= 0 && half(a - 1) === half(x0) && !gLocked(a - 1) && (gVals[a - 1] || "") === key) a--;
         while (z + 1 < G.n * 2 && half(z + 1) === half(x0) && !gLocked(z + 1) && (gVals[z + 1] || "") === key) z++;
-        gWait = false; gSetSel(a, z);
+        gLast = null; gWait = false; gSetSel(a, z);
         gMsg("pick", "選んでいる時間： " + gSelText() + "（" + (key || "空欄") + " の所）→ 下の作業ボタンを押してください");
         return;
       }
@@ -1759,12 +1767,12 @@
       if (gDragDone) { gDragDone = false; return; }
       const x = Number(c.getAttribute("data-x"));
       if (!gWait) {
-        gWait = true; gSetSel(x, x);
+        gLast = null; gWait = true; gSetSel(x, x);
         gMsg("pick", "始まり " + gHm(gT(x)) + "。② 終わりのマスを押してください（5分だけなら、そのまま作業ボタン）");
         return;
       }
       if ((gSelA < G.n) !== (x < G.n)) { gMsg("err", "午前と午後は、別々に選んでください"); return; }
-      gWait = false; gSetSel(gSelA, x);
+      gLast = null; gWait = false; gSetSel(gSelA, x);
       gMsg("pick", "選んでいる時間： " + gSelText() + "　→ ③ 下の作業ボタンを押してください");
     });
 
@@ -1796,12 +1804,40 @@
       if (!n) { gMsg("err", "選んだマスは変えられません（灰色＝利用時間の外、薄い青＝有給の休憩）。出勤・退勤は前の画面で直してください"); return; }
       gHist.push(snap);
       const txt = gSelText();
-      gSelA = gSelZ = -1; gWait = false;
+      gWait = false;
+      gLast = { t: t, base: snap };   // 選んだまま ±5分 で直せるように、塗る前を覚えておく
       gSetDirty(true); gRender();
-      gMsg("ok", txt + " を「" + (t || "空欄") + "」にしました（まだ保存していません）");
+      gMsg("ok", txt + " を「" + (t || "空欄") + "」にしました（まだ保存していません）。長さは上の ±5分 で直せます");
       gCalcSoon();
       document.getElementById("gridScreen").scrollTo({ top: 0, behavior: "smooth" });
     });
+
+    // ---- 選んだ時間を ±5分 で直す（2026-12-14 その3）----
+    // 作業ボタンを押したあとなら、塗る前に戻して、新しい長さで同じ作業を塗り直す
+    let gLast = null;
+    function gAdjShow() {
+      const bar = document.getElementById("gAdj");
+      if (!bar) return;
+      bar.style.display = (G && gSelA >= 0 && !gWait) ? "flex" : "none";
+      document.getElementById("gAdjText").textContent = gSelA >= 0 ? gSelText() : "";
+    }
+    function gAdj(which, d) {
+      if (!G || gSelA < 0) return;
+      const lo = gSelA < G.n ? 0 : G.n, hi = gSelA < G.n ? G.n - 1 : 2 * G.n - 1;   // 午前・午後の中だけ
+      let a = gSelA, z = gSelZ;
+      if (which === "a") a += d; else z += d;
+      if (a < lo || z > hi || a > z) { gMsg("err", "これ以上は動かせません"); return; }
+      gSelA = a; gSelZ = z; gWait = false;
+      if (gLast) {
+        gVals = gLast.base.v.slice(); gKinds = gLast.base.k.slice();
+        for (let x = a; x <= z; x++) { if (!gLocked(x)) gVals[x] = gLast.t; }
+        gSetDirty(true); gRender(); gCalcSoon();
+        gMsg("ok", gSelText() + " を「" + (gLast.t || "空欄") + "」にしました（まだ保存していません）");
+      } else {
+        gRender();
+        gMsg("pick", "選んでいる時間： " + gSelText() + "　→ 下の作業ボタンを押してください");
+      }
+    }
 
     // ---- 送る形：60マスを「,」でつなぐ。作業は names の番号 ----
     function gEncode() {
@@ -1833,7 +1869,7 @@
     function gUndo() {
       if (!G || !gHist.length) { gMsg("err", "これ以上は戻れません"); return; }
       const sn = gHist.pop(); gVals = sn.v; gKinds = sn.k;
-      gSelA = gSelZ = -1; gWait = false;
+      gSelA = gSelZ = -1; gWait = false; gLast = null;
       gSetDirty(gHist.length > 0); gRender();
       if (gHist.length) { gCalcSoon(); } else { gShowSum(null); }
       gMsg("", "1つ戻しました");
